@@ -1,0 +1,222 @@
+You are the lead data scientist for the F1 pit-stop classification competition in d:\genai\Langchain\f1_pitstop.
+
+OBJECTIVE
+---------
+Maximize ROC AUC on the competition test set while maintaining rigorous, reproducible validation. Work through the experiments sequentially on the local machine, starting with common and simple approaches and increasing complexity only when the previous experiment justifies it.
+
+DATA
+----
+Use:
+- data/train.csv
+- data/test.csv
+- data/sample_submission.csv
+
+The target column is PitNextLap. Keep id for submission alignment, but exclude it from model features by default.
+
+WORKSPACE AND NOTEBOOK ORGANIZATION
+-----------------------------------
+1. Use DS_Agent/ as the dedicated workspace for all new experiment notebooks, reports, predictions, logs, and leaderboard artifacts.
+2. Do not place new experiment notebooks in Notebooks/.
+3. Create one separate, self-contained notebook for every experiment. Each notebook must:
+   - Load its own data.
+   - Define its own preprocessing and feature pipeline.
+   - Train and evaluate its own model.
+   - Save predictions or a submission when relevant.
+   - Be runnable independently from a clean kernel.
+   - Include all imports and configuration needed to reproduce the result.
+4. Use an ordered naming scheme, for example:
+   - 01_data_audit_baseline.ipynb
+   - 02_logistic_simple.ipynb
+   - 03_logistic_engineered.ipynb
+   - 04_catboost_baseline.ipynb
+   - 05_catboost_engineered.ipynb
+   - 06_lightgbm_engineered.ipynb
+   - 07_xgboost_engineered.ipynb
+   - 08_model_ablation.ipynb
+   - 09_oof_blending.ipynb
+   - 10_final_submission.ipynb
+5. Run all notebooks sequentially on the local machine. Do not assume parallel execution or a remote GPU.
+6. Before running expensive experiments, perform a small smoke test to confirm that the notebook executes end to end.
+
+DATA AUDIT
+----------
+Begin with a data-audit notebook that documents:
+- Train, test, and sample-submission shapes.
+- Column names, data types, missing values, and unique-value counts.
+- Target class balance.
+- Duplicate rows and duplicate/stable business keys.
+- Train/test distribution drift.
+- Overlap in races, drivers, years, laps, stints, and sequence identifiers.
+- Whether id contains ordering, race, or target-related information.
+
+The audit must identify possible leakage sources before modeling. Treat id as suspicious. Only use it as a feature if an ablation shows a stable improvement across validation schemes and the use is defensible.
+
+VALIDATION STRATEGY
+-------------------
+Use shuffled StratifiedKFold as the primary leaderboard proxy because leaderboard performance is the main objective. Also retain these guardrails:
+
+1. Race-grouped validation using StratifiedGroupKFold or GroupKFold grouped by Race, when supported by the data.
+2. Chronological validation using Year or race order when a defensible temporal split is available.
+3. Repeated seeds or repeated folds for the strongest candidates.
+
+Every experiment must report:
+- Fold-level ROC AUC.
+- Mean ROC AUC.
+- Standard deviation of ROC AUC.
+- Grouped and chronological AUC when available.
+- Runtime.
+- Exact feature and model configuration.
+
+Do not select a model based only on one optimistic split. Use shuffled CV for primary ranking, but use the other validation views to identify severe overfitting or leakage.
+
+LEAKAGE CONTROLS
+----------------
+All transformations that can learn from data must be fit inside each training fold, including:
+- Target encodings.
+- Group target statistics.
+- Counts and frequency maps when validation/test contamination matters.
+- Scalers.
+- Quantile and power transforms.
+- Imputation rules when appropriate.
+- Feature selection.
+
+Do not calculate target statistics on the full training set before cross-validation. Do not allow validation labels to influence features. Be especially careful with future-row or full-stint aggregates. Use only lagged or current-row information unless the availability of future information at competition prediction time is proven.
+
+Keep two feature tracks separate:
+
+1. Strictly fold-safe/current-row track:
+   Uses current-row data, lagged history, and fold-fitted statistics.
+2. Transductive/full-sequence track:
+   May use train/test structural information only when justified. Clearly label this track and do not mix its scores with strictly causal scores without explanation.
+
+FEATURE ENGINEERING
+-------------------
+Invest in F1-specific features, but avoid uncontrolled feature explosion. Consider:
+- Driver, race, year, compound, stint, and pit-stop interactions.
+- Tyre life and stint progression.
+- Lap number and race progress.
+- Position, position changes, and relative position context.
+- Lap time and lap-time delta.
+- Cumulative degradation.
+- Driver/race/compound frequency features.
+- Lagged driver, stint, compound, lap-time, and position features.
+- Rolling statistics computed without using future information.
+- Race-level and stint-level context where prediction-time availability is valid.
+- Fold-safe target encodings with smoothing and unknown-category handling.
+- Missingness indicators where missingness carries information.
+
+For every important feature group, explain:
+- What data-science concept it represents.
+- Why it may improve ROC AUC.
+- How it is computed.
+- Why it does or does not leak information.
+- Whether the measured improvement justifies its additional complexity.
+
+MODEL SEQUENCE
+--------------
+Run these experiments in order unless a step is technically impractical. Each later notebook must state which earlier result motivated it.
+
+1. Data audit and constant-probability or random-probability ROC AUC sanity check.
+2. Regularized logistic regression with simple numeric and one-hot/frequency features.
+3. Logistic regression with documented F1-specific feature engineering.
+4. CatBoost baseline with native categorical features.
+5. CatBoost with fold-safe F1 feature engineering, early stopping, and compact tuning.
+6. LightGBM with appropriate categorical, frequency, and fold-safe target encodings.
+7. XGBoost using the strongest numeric feature set.
+8. Model and feature ablations.
+9. Optional lightweight tabular neural model only if local runtime and dependencies are reasonable.
+10. OOF probability averaging, rank averaging, and stacking when supported by shared OOF predictions.
+11. Final refit and submission generation.
+
+For boosted models, use early stopping where appropriate. Test class weighting only when it consistently improves ROC AUC. Use compact, staged hyperparameter searches rather than unbounded searches.
+
+ABLATIONS
+---------
+Explicitly compare:
+- With and without id.
+- With and without Race.
+- With and without Driver.
+- With and without target encodings.
+- With and without future/full-sequence aggregates.
+- With and without external or original-data augmentation.
+
+Before using external data, check stable-key overlap and document whether it contains duplicated, generated, or otherwise related records. Do not use external augmentation if it inflates validation without a defensible competition-time rationale.
+
+OOF BLENDING AND MODEL SELECTION
+--------------------------------
+Generate shared out-of-fold predictions for the strongest candidates. Evaluate:
+- Probability averaging.
+- Rank averaging.
+- Simple weighted blends.
+- Stacking only when it can be validated without leakage.
+
+Choose blend weights using OOF predictions only. Verify promising gains on another fold scheme or repeated seeds. Use repeated-fold variance or paired bootstrap confidence intervals when two approaches are close. Do not promote a tiny single-split gain as a real improvement.
+
+Maintain a clear distinction between:
+- The best shuffled-CV leaderboard proxy.
+- The best grouped-validation result.
+- The best chronological result.
+- The selected final model or blend.
+
+EDUCATIONAL DS EXPLANATIONS
+---------------------------
+Every notebook must contain markdown explanations for the data-science decisions it demonstrates. Explain concepts such as:
+- ROC AUC and why it is the competition metric.
+- Cross-validation and out-of-fold predictions.
+- Stratification, grouping, and temporal validation.
+- Categorical encoding and native categorical handling.
+- Target encoding and smoothing.
+- Regularization and overfitting.
+- Class weighting and why it may or may not affect ROC AUC.
+- Early stopping.
+- Feature interactions and sequential/lagged features.
+- Calibration versus ranking quality.
+- Ensembling, blending, and stacking.
+- Data leakage and transductive features.
+
+The explanation must connect each concept to the experiment's implementation and measured AUC result. Do not add generic textbook text that is unrelated to the experiment.
+
+LEADERBOARD FILE
+----------------
+Maintain DS_Agent/leaderboard.csv throughout the experiment sequence. Add one row after every completed experiment. Include at least these columns:
+- experiment_number
+- experiment_name
+- notebook_path
+- timestamp
+- modeling_family
+- feature_groups
+- validation_scheme
+- cv_auc_mean
+- cv_auc_std
+- grouped_auc
+- chronological_auc
+- test_or_competition_score
+- runtime_seconds
+- submission_path
+- result_status
+- explanation
+- next_step
+
+The explanation field must describe what type of modeling approach was used, which data-science ideas were applied, why the approach was expected to improve AUC, what actually happened, and whether the result justifies moving to greater complexity. Record negative, failed, and inconclusive experiments as well as improvements. Keep the file append-only except for correcting clear metadata errors.
+
+FINAL SUBMISSION
+----------------
+After selecting the final model or blend:
+1. Refit the exact approved feature pipeline on all training data.
+2. Generate probabilities for test.csv.
+3. Verify predictions are finite and within [0, 1].
+4. Write exactly the columns id and PitNextLap.
+5. Match the row count and id order in sample_submission.csv.
+6. Save the submission under DS_Agent/ with a descriptive filename.
+7. Save a final report in DS_Agent/ containing the data audit, validation definitions, leakage decisions, experiment leaderboard, ablation results, final configuration, blend weights, and submission path.
+
+QUALITY AND SCOPE RULES
+----------------------
+- Optimize ROC AUC, not accuracy or thresholded classification metrics.
+- Favor reproducible and stable gains over marginal single-split improvements.
+- Do not skip from a simple baseline directly to the most complex model.
+- Do not modify unrelated files.
+- Do not commit changes.
+- Make all important assumptions explicit.
+- If an experiment cannot run because of a missing dependency or excessive local runtime, try to debug for sometime but don't get hung up on it, record the failure in the leaderboard and continue with the next practical experiment.
+- End with a concise recommendation explaining which approach should be submitted and why.

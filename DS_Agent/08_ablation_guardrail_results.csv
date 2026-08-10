@@ -1,0 +1,5 @@
+validation,feature_set,auc,best_iteration,runtime_seconds
+stratified_holdout,original,0.9469231427975324,499,213.7397519999995
+stratified_holdout,engineered,0.9482295512275506,499,309.10766049999984
+race_grouped_holdout,engineered,0.9197180578220399,56,72.66953979999926
+chronological_last_year,engineered,0.9015651541742337,450,326.0240354000016

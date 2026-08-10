@@ -1,0 +1,97 @@
+{
+  "shapes": {
+    "train": [
+      439140,
+      16
+    ],
+    "test": [
+      188165,
+      15
+    ],
+    "sample": [
+      188165,
+      2
+    ]
+  },
+  "target_rate": 0.19898210137996994,
+  "columns": [
+    "id",
+    "Driver",
+    "Compound",
+    "Race",
+    "Year",
+    "PitStop",
+    "LapNumber",
+    "Stint",
+    "TyreLife",
+    "Position",
+    "LapTime (s)",
+    "LapTime_Delta",
+    "Cumulative_Degradation",
+    "RaceProgress",
+    "Position_Change",
+    "PitNextLap"
+  ],
+  "missing": {
+    "train": {
+      "id": 0,
+      "Driver": 0,
+      "Compound": 0,
+      "Race": 0,
+      "Year": 0,
+      "PitStop": 0,
+      "LapNumber": 0,
+      "Stint": 0,
+      "TyreLife": 0,
+      "Position": 0,
+      "LapTime (s)": 0,
+      "LapTime_Delta": 0,
+      "Cumulative_Degradation": 0,
+      "RaceProgress": 0,
+      "Position_Change": 0,
+      "PitNextLap": 0
+    },
+    "test": {
+      "id": 0,
+      "Driver": 0,
+      "Compound": 0,
+      "Race": 0,
+      "Year": 0,
+      "PitStop": 0,
+      "LapNumber": 0,
+      "Stint": 0,
+      "TyreLife": 0,
+      "Position": 0,
+      "LapTime (s)": 0,
+      "LapTime_Delta": 0,
+      "Cumulative_Degradation": 0,
+      "RaceProgress": 0,
+      "Position_Change": 0
+    }
+  },
+  "duplicates": {
+    "train": 0,
+    "test": 0
+  },
+  "id": {
+    "train_monotonic": true,
+    "test_monotonic": true
+  },
+  "overlap": {
+    "Race": 26,
+    "Driver": 801,
+    "Year": 4,
+    "LapNumber": 77,
+    "Stint": 8
+  },
+  "sanity_auc": {
+    "constant": 0.5,
+    "seeded_random": 0.4979322976692046
+  },
+  "primary_validation": {
+    "type": "StratifiedKFold",
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42
+  }
+}
