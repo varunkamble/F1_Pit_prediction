@@ -1,0 +1,17 @@
+column,dtype,train_missing,test_missing,train_unique
+Compound,object,0,0.0,5
+Cumulative_Degradation,float64,0,0.0,142701
+Driver,object,0,0.0,887
+LapNumber,int64,0,0.0,78
+LapTime (s),float64,0,0.0,37719
+LapTime_Delta,float64,0,0.0,57532
+PitNextLap,float64,0,,2
+PitStop,int64,0,0.0,2
+Position,int64,0,0.0,20
+Position_Change,float64,0,0.0,37
+Race,object,0,0.0,26
+RaceProgress,float64,0,0.0,1898
+Stint,int64,0,0.0,8
+TyreLife,float64,0,0.0,78
+Year,int64,0,0.0,4
+id,int64,0,0.0,439140
